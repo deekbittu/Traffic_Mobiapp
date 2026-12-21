@@ -92,6 +92,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--p);outline-offs
 .vslide.on{background:rgba(138,180,255,.18);border-color:rgba(138,180,255,.35)}
 .vslide.on .vsl-k{left:calc(100% - 39px)}
 .vslide.on .vsl-t{padding-left:0;padding-right:34px}
+
+#vm.vm .vlog .live{opacity:.85}
+#vm.vm .vlog .u.live::after,#vm.vm .vlog .a.live::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#8ab4ff;margin-left:6px;vertical-align:middle;animation:breathe 1s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -947,10 +950,10 @@ function webListen(){
 }
 function webSpeak(a,done,lang){
  if(!SYN){done();return;}
- SYN.cancel();const u=new SpeechSynthesisUtterance(a);
+ SYN.cancel();const u=new SpeechSynthesisUtterance(a);vm.spk={text:a,lang,idx:0,done};
  if(lang&&lang!=='en'){const vs=SYN.getVoices().filter(v=>new RegExp('^'+lang,'i').test(v.lang));const tv=vs.find(v=>/natural|online/i.test(v.name))||vs.find(v=>/google/i.test(v.name))||vs[0];if(tv)u.voice=tv;u.lang=lang+'-IN';u.rate=0.95;}
  else if(vm.voice){u.voice=vm.voice;u.lang=vm.voice.lang;}else u.lang='en-IN';
- u.rate=vm.voice&&/natural|online/i.test(vm.voice.name)?1.0:0.92;u.pitch=1;u.volume=1;let f=false;const fin=()=>{if(!f){f=true;done();}};u.onend=fin;u.onerror=fin;u.onboundary=e=>{if(e.name==='word'||e.name===undefined)talkPulse();};
+ u.rate=vm.voice&&/natural|online/i.test(vm.voice.name)?1.0:0.92;u.pitch=1;u.volume=1;let f=false;const fin=()=>{if(!f){f=true;done();}};u.onend=fin;u.onerror=fin;u.onboundary=e=>{if(vm.spk&&vm.spk.text===a&&typeof e.charIndex==='number')vm.spk.idx=e.charIndex;if(e.name==='word'||e.name===undefined)talkPulse();};u.onend=()=>{if(vm.spk&&vm.spk.text===a)vm.spk=null;fin();};
  vlater(()=>SYN.speak(u),50);
  vlater(fin,Math.max(6000,a.length*95)); // safety in case the browser never fires onend
 }
@@ -1139,11 +1142,11 @@ function loadLeaflet(){if(window.L)return Promise.resolve(true);if(loadLeaflet.p
  loadLeaflet.p=new Promise(res=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
   const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=()=>res(!!window.L);j.onerror=()=>res(false);document.head.appendChild(j);setTimeout(()=>res(!!window.L),6000);});return loadLeaflet.p;}
 function drawnMap(to){const c=document.getElementById('vmapc');
- c.innerHTML='<svg viewBox="0 0 360 210"><rect width="360" height="210" fill="#1b1f2a"/>'+[30,80,130,180].map(y=>'<path d="M0 '+y+' L360 '+(y+14)+'" stroke="#2a3040" stroke-width="7"/>').join('')+[60,150,250,320].map(x=>'<path d="M'+x+' 0 L'+(x-18)+' 210" stroke="#2a3040" stroke-width="7"/>').join('')+'<path d="M70 165 C 130 150, 150 90, 205 82 S 280 50, 292 44" fill="none" stroke="#8ab4ff" stroke-width="6" stroke-linecap="round"/><circle cx="70" cy="165" r="9" fill="#3b82f6" stroke="#fff" stroke-width="3"/><circle cx="292" cy="44" r="9" fill="#e5484d" stroke="#fff" stroke-width="3"/><text x="86" y="186" fill="#cbd2df" font-size="12">You</text><text x="232" y="30" fill="#cbd2df" font-size="12">'+to[2].replace(/[<&]/g,'')+'</text><text x="8" y="203" fill="#6b7385" font-size="10">Sketch only: live map opens on GitHub / Chrome</text></svg>';}
+ c.innerHTML='<svg viewBox="0 0 360 210"><rect width="360" height="210" fill="#1b1f2a"/>'+[30,80,130,180].map(y=>'<path d="M0 '+y+' L360 '+(y+14)+'" stroke="#2a3040" stroke-width="7"/>').join('')+[60,150,250,320].map(x=>'<path d="M'+x+' 0 L'+(x-18)+' 210" stroke="#2a3040" stroke-width="7"/>').join('')+'<path d="M70 165 C 130 150, 150 90, 205 82 S 280 50, 292 44" fill="none" stroke="#8ab4ff" stroke-width="6" stroke-linecap="round"/><circle cx="70" cy="165" r="9" fill="#3b82f6" stroke="#fff" stroke-width="3"/><circle cx="292" cy="44" r="9" fill="#e5484d" stroke="#fff" stroke-width="3"/><text x="86" y="186" fill="#cbd2df" font-size="12">Start · Kathipara</text><text x="150" y="30" fill="#cbd2df" font-size="12">End · '+to[2].replace(/[<&]/g,'')+'</text><text x="8" y="203" fill="#6b7385" font-size="10">Sketch only: live map opens on GitHub / Chrome</text></svg>';}
 async function showMap(key){const to=PLACES[key]||PLACES['guindy flyover'];const box=document.getElementById('vmap'),c=document.getElementById('vmapc');
  box.hidden=false;document.getElementById('vm').classList.add('mapped');
  const km=hav(HERE,to)*1.3,min=Math.max(2,Math.round(km/22*60));
- document.getElementById('vmapt').textContent='To '+to[2];document.getElementById('vmaps').textContent='About '+km.toFixed(1)+' km · '+min+' min · from Kathipara';
+ document.getElementById('vmapt').textContent='Kathipara junction → '+to[2];document.getElementById('vmaps').textContent='Journey about '+min+' min · '+km.toFixed(1)+' km';
  vlog('sys','MAP · route to '+to[2]);
  if(vm.map){try{vm.map.remove();}catch(e){}vm.map=null;}
  const ok=await loadLeaflet();
@@ -1152,12 +1155,12 @@ async function showMap(key){const to=PLACES[key]||PLACES['guindy flyover'];const
  let tiles=0,fails=0;const t=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
  t.on('tileload',()=>tiles++);t.on('tileerror',()=>{fails++;if(fails>3&&!tiles){try{m.remove();}catch(e){}vm.map=null;drawnMap(to);}});
  const a=[HERE[0],HERE[1]],b=[to[0],to[1]];
- L.circleMarker(a,{radius:8,color:'#fff',weight:3,fillColor:'#3b82f6',fillOpacity:1}).addTo(m);
- L.circleMarker(b,{radius:8,color:'#fff',weight:3,fillColor:'#e5484d',fillOpacity:1}).addTo(m).bindTooltip(to[2],{permanent:true,direction:'top',offset:[0,-8]});
+ L.circleMarker(a,{radius:8,color:'#fff',weight:3,fillColor:'#3b82f6',fillOpacity:1}).addTo(m).bindTooltip('Start · Kathipara',{permanent:true,direction:'bottom',offset:[0,8]});
+ L.circleMarker(b,{radius:8,color:'#fff',weight:3,fillColor:'#e5484d',fillOpacity:1}).addTo(m).bindTooltip('End · '+to[2],{permanent:true,direction:'top',offset:[0,-8]});
  let line=L.polyline([a,b],{color:'#3b82f6',weight:5,opacity:.85,dashArray:'6 8'}).addTo(m);m.fitBounds([a,b],{padding:[30,30]});
  try{const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+HERE[1]+','+HERE[0]+';'+to[1]+','+to[0]+'?overview=full&geometries=geojson');const j=await r.json();
   if(j.routes&&j.routes[0]&&vm.map===m){const rt=j.routes[0];m.removeLayer(line);line=L.polyline(rt.geometry.coordinates.map(p=>[p[1],p[0]]),{color:'#3b82f6',weight:6,opacity:.95}).addTo(m);m.fitBounds(line.getBounds(),{padding:[26,26]});
-   document.getElementById('vmaps').textContent=(rt.distance/1000).toFixed(1)+' km · '+Math.max(1,Math.round(rt.duration/60*1.6))+' min with traffic · from Kathipara';}}catch(e){}
+   document.getElementById('vmaps').textContent='Journey about '+Math.max(1,Math.round(rt.duration/60*1.6))+' min with traffic · '+(rt.distance/1000).toFixed(1)+' km';}}catch(e){}
  return {km,min,name:to[2]};}
 function hideMap(){document.getElementById('vmap').hidden=true;document.getElementById('vm').classList.remove('mapped');if(vm.map){try{vm.map.remove();}catch(e){}vm.map=null;}}
 function dirAnswer(key){const to=PLACES[key]||PLACES['guindy flyover'];const km=hav(HERE,to)*1.3,min=Math.max(2,Math.round(km/22*60));
@@ -1179,6 +1182,9 @@ async function vask(q,fromBtn){
  vm.n++;vhints(false);vlog('u',q);vcap(q,'vy');vset('think','Thinking');
  const s=vnorm(q);
  /* 1. an active scenario's next step or button */
+ /* voice commands for the screen */
+ if(/\b(close|hide|remove|band karo|moodu|mudu|close pannu)\b.*\b(map|route)\b|\b(map|route)\b.*\b(close|hide|band|moosey|moodu)\b/.test(s)){const had=!document.getElementById('vmap').hidden;hideMap();const o=had?['Okay sir, map closed.','en']:['Sir, no map is open right now.','en'];vlater(()=>vsay(o[0],null,o[1]),400);return;}
+ if(/\b(close|end|exit|stop|band karo)\b.*\b(voice|chat|voice mode|conversation)\b|\b(voice|chat)\b.*\b(close|band|end)\b/.test(s)){vlater(()=>vsay('Okay sir, closing voice chat.',null,'en'),300);setTimeout(()=>{vend();go('home');},2200);return;}
  /* directions: show the route on a map */
  {const dp=dirPlace(s);if(DIRW.test(s)||(dp&&/\b(go to|reach|get to|going to|pogan|vellali|jana)\b/.test(s))){const k=dp||'guindy flyover';showMap(k);const o=dirAnswer(k);vm.hist.push({q,a:o[0],topic:null});vm.lastSaid=o;vlater(()=>vsay(o[0],null,o[1]),700);return;}}
  /* 0. a guided incident in progress */
@@ -1250,11 +1256,15 @@ function gemBrief(){
  'LANGUAGE: Reply in the same language and mix the officer uses. If he speaks Telugu, Tamil or Hindi, or mixes them with English, reply the same way, keeping English words like traffic, signal, SOS, challan.\n'+
  'FACTS: Use ONLY the facts below. Never invent plates, amounts, sections, names, times or places. If you do not know, say so briefly. If you did not understand, ask him to repeat or offer two or three choices.\n'+
  'ACTIONS: Before any action (assign SOS, alert patrol, request tow or crane, issue challan, seize vehicle, close a road, divert traffic, log a report), ask a short yes or no question. Only after he clearly says yes, call log_action. When a scenario starts, call show_card with its id so the screen shows the card. When its status changes, call update_card.\n'+
+ 'HONESTY (most important): Your only real actions are the tools show_card, update_card, show_map, close_map, close_voice and log_action. Never say that something is shown, closed, sent, assigned, requested or done unless you called the matching tool and it returned ok true. If a tool returns ok false, tell him the reason it gave. If he asks for something none of your tools can do, say: "Sorry sir, I can\'t do that from here." and say why. If a fact is not in the lists below, say: "I don\'t know that, sir. Please check with the control room." If an action needs his yes and you do not have it, say you have no permission yet and ask. Never guess, never invent.\n'+
+ 'SCREEN: When he asks for directions or the way to a place, call show_map, then tell him the journey time and distance from its result. When he asks to close or hide the map, call close_map. When he says close voice chat or end chat, call close_voice and say one short goodbye.\n'+
  'FACTS:\n'+f.join('\n')+'\nSCENARIOS:\n'+sc;}
 const GEM_TOOLS=[{functionDeclarations:[
  {name:'show_card',description:'Show the action card for a field scenario on the officer screen.',parameters:{type:'OBJECT',properties:{id:{type:'STRING',enum:Object.keys(SC),description:'Scenario id'}},required:['id']}},
  {name:'update_card',description:'Update the status line of the action card on screen.',parameters:{type:'OBJECT',properties:{status:{type:'STRING',description:'Short status, for example Convoy passed'},color:{type:'STRING',enum:['r','a','g'],description:'r red emergency or closure, a amber violation or bottleneck, g green cleared'},closed:{type:'BOOLEAN'}},required:['status']}},
  {name:'show_map',description:'Show road directions on a map from the officer (Kathipara junction) to a place. Call it whenever he asks for directions or the way to a place.',parameters:{type:'OBJECT',properties:{place:{type:'STRING',enum:Object.keys(PLACES),description:'Destination'}},required:['place']}},
+ {name:'close_map',description:'Close the map on the officer screen. Call it whenever he asks to close or hide the map.',parameters:{type:'OBJECT',properties:{}}},
+ {name:'close_voice',description:'Close voice chat and go back to the home screen. Call it when he says close voice chat, end chat, bye, that is all.',parameters:{type:'OBJECT',properties:{}}},
  {name:'log_action',description:'Record an action the officer confirmed with yes.',parameters:{type:'OBJECT',properties:{action:{type:'STRING',description:'What was done, for example Tow requested'},target:{type:'STRING',description:'Plate, place or case it applies to'}},required:['action']}}]}];
 function b64FromI16(i16){const u8=new Uint8Array(i16.buffer);let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);}
 function gemSend(o){if(GM.ws&&GM.ws.readyState===1)GM.ws.send(JSON.stringify(o));}
@@ -1274,7 +1284,7 @@ async function gemMic(){
   node=ctx.createScriptProcessor(4096,1,1);node.onaudioprocess=e=>onChunk(e.inputBuffer.getChannelData(0).slice(0));
   const mute=ctx.createGain();mute.gain.value=0;src.connect(node);node.connect(mute);mute.connect(ctx.destination);}
  GM.cap={st,ctx,node,src};}
-function gemPlay(b64){if(vm.paused)return;
+function gemPlay(b64){
  if(!GM.out)GM.out=new AudioContext({sampleRate:24000});
  const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
  const i16=new Int16Array(u8.buffer,0,u8.length>>1),f=new Float32Array(i16.length);for(let i=0;i<i16.length;i++)f[i]=i16[i]/32768;
@@ -1285,9 +1295,25 @@ function gemPlay(b64){if(vm.paused)return;
  s.onended=()=>{GM.srcs=GM.srcs.filter(x=>x!==s);if(!GM.srcs.length){GM.playing=false;if(vm.open&&!GM.muted){vset('listen','Listening');}}};
  talkPulse();}
 function gemStopPlayback(){GM.srcs.forEach(s=>{try{s.stop();}catch(e){}});GM.srcs=[];GM.next=0;GM.playing=false;}
+function liveBubble(who,text){const l=document.getElementById('vlog');if(!l)return null;const key=who==='u'?'liveU':'liveA';let d=GM[key];
+ if(!d||!d.isConnected){d=document.createElement('div');d.className=who+' live';l.appendChild(d);GM[key]=d;}d.textContent=text;l.scrollTop=l.scrollHeight;return d;}
+const SCRIPTS={te:/[\u0C00-\u0C7F]/,ta:/[\u0B80-\u0BFF]/,hi:/[\u0900-\u097F]/};
+function scriptLang(t){for(const k in SCRIPTS)if(SCRIPTS[k].test(t))return k;return null;}
+async function toScript(el,text,lang){ /* write Telugu, Tamil or Hindi typed in English letters in its own script */
+ if(!el||!text||!/[a-z]/i.test(text)||scriptLang(text))return;
+ const name={te:'Telugu',ta:'Tamil',hi:'Hindi (Devanagari)'}[lang];if(!name)return;
+ try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+(GM.cfg.textModel||'gemini-flash-latest')+':generateContent?key='+encodeURIComponent(GM.cfg.key),{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({contents:[{parts:[{text:'Rewrite this spoken '+name+' sentence in '+name+' script. Keep English words such as traffic, signal, SOS, challan, road names and numbers in English letters. Do not translate, add or remove anything. Reply with the rewritten sentence only.\n\n'+text}]}],generationConfig:{temperature:0,maxOutputTokens:200}})});
+  const j=await r.json();const out=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts[0].text;
+  if(out&&scriptLang(out)&&el.isConnected)el.textContent=out.trim()+(el.textContent.endsWith(' …')?' …':'');}catch(e){}}
 function gemFlushTurn(cut){
- if(GM.u.trim())vlog('u',GM.u.trim());
- if(GM.a.trim())vlog('a',GM.a.trim()+(cut?' …':''));
+ const u=GM.u.trim(),a=GM.a.trim();
+ let ue=null,ae=null;
+ if(u){ue=liveBubble('u',u);ue.classList.remove('live');}
+ if(a){ae=liveBubble('a',a+(cut?' …':''));ae.classList.remove('live');}
+ GM.liveU=null;GM.liveA=null;
+ const lang=scriptLang(a)||(u?(detectLang(u),vm.replyLang):null);
+ if(lang&&lang!=='en'){toScript(ue,u,lang);toScript(ae,a,lang);}
  GM.u='';GM.a='';}
 function gemStart(greet){
  gemStop();vhints(false);vset('think','Connecting');vcap('Connecting to Gemini…','vy');
@@ -1296,7 +1322,7 @@ function gemStart(greet){
  GM.ws=ws;GM.ready=false;GM.u='';GM.a='';GM.muted=false;
  ws.onopen=()=>{gemSend({setup:{model:'models/'+GM.cfg.model,
   generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:GM.cfg.voice}}}},
-  systemInstruction:{parts:[{text:gemBrief()}]},tools:GEM_TOOLS,inputAudioTranscription:{},outputAudioTranscription:{}}});};
+  systemInstruction:{parts:[{text:gemBrief()}]},tools:GEM_TOOLS,inputAudioTranscription:{},outputAudioTranscription:{},...(GM.noVad?{}:{realtimeInputConfig:{automaticActivityDetection:{endOfSpeechSensitivity:'END_SENSITIVITY_HIGH',silenceDurationMs:450}}})}});};
  ws.onmessage=async ev=>{let m;try{m=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text());}catch(e){return;}
   if(m.setupComplete){GM.ready=true;
    try{await gemMic();}catch(e){console.error('mic',e);vidle('Microphone is blocked. Allow it from the icon in the address bar, then reopen voice mode.');return;}
@@ -1305,24 +1331,30 @@ function gemStart(greet){
   const sc=m.serverContent;
   if(sc){
    const it=sc.inputTranscription||m.inputTranscription,ot=sc.outputTranscription||m.outputTranscription;
-   if(it&&it.text){GM.u+=it.text;if(!GM.playing)vcap(GM.u.trim(),'vy');}
-   if(ot&&ot.text){GM.a+=ot.text;vcap(GM.a.trim(),'');}
+   if(it&&it.text){if(GM.a.trim()&&!GM.liveU){const ae=GM.liveA;GM.liveA=null;if(ae)ae.classList.remove('live');GM.a='';}GM.u+=it.text;liveBubble('u',GM.u.trim());vcap('Listening…','vy');}
+   if(it&&it.text){const uq=GM.u.toLowerCase();if(/(close|end|exit|band karo|stop)\s*(the\s*)?(voice|chat)|(voice|chat)\s*(chat\s*)?(close|band|end)/.test(uq)&&!GM.closing){GM.closing=true;setTimeout(()=>{GM.closing=false;if(vm.open){vend();go('home');}},2600);}
+    else if(/(close|hide)\s*(the\s*)?map|map\s*(close|band|hide)/.test(uq)&&!document.getElementById('vmap').hidden){hideMap();}}
+   if(ot&&ot.text){if(GM.u.trim()&&GM.liveU){GM.liveU.classList.remove('live');const lang=(detectLang(GM.u),vm.replyLang);if(lang!=='en')toScript(GM.liveU,GM.u.trim(),lang);GM.liveU=null;GM.u='';}GM.a+=ot.text;liveBubble('a',GM.a.trim());}
    (sc.modelTurn&&sc.modelTurn.parts||[]).forEach(p=>{if(p.inlineData&&p.inlineData.data)gemPlay(p.inlineData.data);});
    if(sc.interrupted){gemStopPlayback();gemFlushTurn(true);vset('listen','Listening');}
    if(sc.turnComplete){gemFlushTurn(false);vm.n++;}}
   if(m.toolCall&&m.toolCall.functionCalls){const out=[];
    m.toolCall.functionCalls.forEach(fc=>{const a=fc.args||{};let r={ok:true};
-    if(fc.name==='show_card'&&SC[a.id]){scStart(a.id);}
+    if(fc.name==='show_card'){if(SC[a.id])scStart(a.id);else r={ok:false,error:'No such card.'};}
     else if(fc.name==='show_map'){const k=PLACES[a.place]?a.place:(dirPlace(String(a.place||'').toLowerCase())||'guindy flyover');showMap(k);const to=PLACES[k];r={shown:true,destination:to[2],distance_km:+(hav(HERE,to)*1.3).toFixed(1),minutes:Math.max(2,Math.round(hav(HERE,to)*1.3/22*60))};}
+    else if(fc.name==='close_map'){const had=!document.getElementById('vmap').hidden;hideMap();r=had?{ok:true,closed:true}:{ok:false,error:'No map was open on the screen.'};}
+    else if(fc.name==='close_voice'){r={ok:true};setTimeout(()=>{vend();go('home');},2200);}
     else if(fc.name==='update_card'&&vm.sc){scApply({sub:a.status,c:a.color,end:a.closed?1:0});}
     else if(fc.name==='log_action'){vlog('sys','ACTION · '+(a.action||'')+(a.target?' · '+a.target:''));toast('Done: '+(a.action||'action')+(a.target?' · '+a.target:''));r={ok:true,ref:'TA-'+Date.now().toString().slice(-6)};}
-    else r={ok:false,error:'unknown'};
+    else if(fc.name==='update_card'){r={ok:false,error:'No card is open.'};}
+    else r={ok:false,error:'This app cannot do that.'};
     out.push({id:fc.id,name:fc.name,response:{result:r}});});
    gemSend({toolResponse:{functionResponses:out}});}
   if(m.goAway){toast('Gemini session will end soon.');}};
  ws.onerror=()=>{};
  ws.onclose=e=>{const was=GM.ready;gemStopMic();GM.ws=null;GM.ready=false;
   if(!vm.open)return;
+  if(!was&&!GM.noVad&&/realtime|activity|sensitivity|Invalid JSON|unknown name/i.test(e.reason||'')){GM.noVad=true;const h=new Date().getHours();gemStart(h<12?'Good morning':h<17?'Good afternoon':'Good evening');return;}
   if(!was)gemFail(e.reason||'Check your API key and model in Profile.');
   else vidle('Gemini session ended'+(e.reason?' ('+e.reason.slice(0,80)+')':'')+'. Tap the orb to reconnect.');};
 }
@@ -1378,8 +1410,11 @@ ph.addEventListener('click',e=>{
  if('vend' in d){vend();return;}
  if('vlog' in d){document.getElementById('vlog').classList.toggle('on');t.setAttribute('aria-pressed',document.getElementById('vlog').classList.contains('on'));return;}
  if('vpause' in d){vm.paused=!vm.paused;t.setAttribute('aria-pressed',vm.paused);t.innerHTML=vm.paused?I.play:I.pause;t.setAttribute('aria-label',vm.paused?'Resume':'Pause');document.getElementById('vm').classList.toggle('paused',vm.paused);
-  if(GM.ws){GM.muted=vm.paused;gemStopPlayback();if(vm.paused){vset('idle','Paused');vcap('Paused. Tap play to carry on.','vy');}else{vset('listen','Listening');vcap('Listening…','vy');}return;}
-  if(vm.paused){vm.muted=true;vstopAll(true);vset('idle','Paused');vcap('Paused. Tap play to carry on.','vy');vhints(false);}else{vm.muted=false;document.getElementById('vmute').setAttribute('aria-pressed','false');document.getElementById('vmute').innerHTML=I.mic;vlisten();}return;}
+  if(GM.ws){GM.muted=vm.paused;if(vm.paused){if(GM.out)GM.out.suspend().catch(()=>{});vset('idle','Paused');vcap('Paused. Tap play to carry on.','vy');}else{if(GM.out)GM.out.resume().catch(()=>{});vset(GM.playing?'speak':'listen',GM.playing?'Speaking':'Listening');vcap(GM.playing?'':'Listening…','vy');}return;}
+  if(vm.paused){const sp=vm.spk&&SYN&&SYN.speaking?vm.spk:null;vm.resumeSpk=sp?{rest:sp.text.slice(sp.idx).trim(),lang:sp.lang}:null;vm.spk=null;vm.muted=true;vstopAll(true);vset('idle','Paused');vcap('Paused. Tap play to carry on.','vy');vhints(false);}
+  else{vm.muted=false;document.getElementById('vmute').setAttribute('aria-pressed','false');document.getElementById('vmute').innerHTML=I.mic;const r=vm.resumeSpk;vm.resumeSpk=null;
+   if(r&&r.rest){vm.hold=true;vset('speak','Speaking');vcap('','vy');webSpeak(r.rest,()=>{if(!vm.open||vm.muted)return;vm.hold=false;vm.buf='';vm.ignoreUntil=Date.now()+700;vlater(()=>{if(vm.open&&!vm.muted)webListen();},300);},r.lang);}
+   else vlisten();}return;}
  if('vmapx' in d){hideMap();return;}
  if('vmute' in d&&vm.paused)return;
  if('vmute' in d&&GM.ws){GM.muted=!GM.muted;t.setAttribute('aria-pressed',GM.muted);t.innerHTML=GM.muted?I.micoff:I.mic;if(GM.muted){gemStopPlayback();vset('idle','Muted');vcap('Microphone off. Tap the mic button to turn it back on.','vy');}else{vset('listen','Listening');vcap('Listening…','vy');}return;}
